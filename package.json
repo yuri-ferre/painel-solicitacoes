@@ -1,18 +1,19 @@
 {
-  "name": "painel-solicitacoes",
+  "name": "fluxodesk",
   "version": "1.0.0",
-  "description": "Projeto de estudo para aprender programacao, APIs e Git.",
-  "main": "index.js",
+  "description": "FluxoDesk: painel de solicitações internas, projeto de portfólio com empresa e dados fictícios.",
+  "main": "src/server.js",
   "scripts": {
+    "start": "node src/server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yuri-ferre/painel-solicitacoes.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["portfolio", "api", "express", "nodejs"],
+  "author": "yuri",
+  "license": "MIT",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/yuri-ferre/painel-solicitacoes/issues"
