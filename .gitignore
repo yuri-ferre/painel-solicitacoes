@@ -1,1 +1,16 @@
+# Dependências (podem ser recriadas com npm install)
 node_modules/
+
+# Segredos e configurações locais
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Arquivos de sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
