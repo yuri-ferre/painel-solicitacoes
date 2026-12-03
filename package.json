@@ -1,0 +1,24 @@
+{
+  "name": "painel-solicitacoes",
+  "version": "1.0.0",
+  "description": "Projeto de estudo para aprender programacao, APIs e Git.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuri-ferre/painel-solicitacoes.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/yuri-ferre/painel-solicitacoes/issues"
+  },
+  "homepage": "https://github.com/yuri-ferre/painel-solicitacoes#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
