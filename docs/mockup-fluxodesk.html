@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluxoDesk - Solicitações de compra (protótipo)</title>
+<style>
+  /* ---------- Variáveis: cores, espaçamentos e medidas num lugar só ---------- */
+  :root {
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+
+    --bg: #f3f4f6;
+    --surface: #ffffff;
+    --surface-2: #f8f9fa;
+    --border: #dcdfe4;
+    --border-soft: #e9ebee;
+    --text: #1a2029;
+    --muted: #596270;
+
+    --accent: #1b56b0;
+    --accent-dark: #144490;
+    --accent-soft: #e8eff9;
+    --danger: #a82820;
+    --danger-soft: #fbeceb;
+    --warn: #8a5600;
+    --ok: #2a6a35;
+
+    --sidebar: #19212c;
+    --sidebar-hover: #232e3d;
+    --sidebar-text: #aeb8c6;
+
+    --radius: 6px;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); font-size: 14px; line-height: 1.45; color: var(--text); background: var(--bg); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Estrutura geral ---------- */
+  .app { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+
+  .sidebar { background: var(--sidebar); color: var(--sidebar-text); padding: var(--s5) var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s5); position: sticky; top: 0; height: 100vh; }
+  .brand { color: #fff; font-size: 16px; font-weight: 600; padding: 0 var(--s2); }
+  .brand small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--sidebar-text); }
+
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav-title { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: var(--s3) var(--s2) var(--s1); opacity: .6; }
+  .nav-title:first-child { padding-top: 0; }
+  .nav a { display: flex; justify-content: space-between; gap: var(--s2); padding: 7px var(--s2) 7px calc(var(--s2) + 2px); border-left: 2px solid transparent; border-radius: 0 var(--radius) var(--radius) 0; color: var(--sidebar-text); text-decoration: none; font-size: 13px; }
+  .nav a:hover { background: var(--sidebar-hover); color: #fff; }
+  .nav a[aria-current="page"] { border-left-color: #6ea0f0; background: var(--sidebar-hover); color: #fff; font-weight: 600; }
+  .nav a.soon { opacity: .55; }
+  .nav .count { font-size: 12px; opacity: .85; font-variant-numeric: tabular-nums; }
+
+  .sidebar-foot { margin-top: auto; border-top: 1px solid #2a3647; padding: var(--s3) var(--s2) 0; font-size: 13px; }
+  .sidebar-foot .role { display: block; font-size: 12px; opacity: .7; }
+  .sidebar-foot .note { margin: var(--s3) 0 0; font-size: 12px; opacity: .6; }
+
+  .topbar { display: none; }
+  .main { padding: var(--s5) var(--s6) var(--s6); min-width: 0; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+  /* ---------- Seletor de perfil de demonstração ---------- */
+  .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s4); padding-bottom: var(--s3); border-bottom: 1px solid var(--border); }
+  .demo-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .seg { display: inline-grid; grid-template-columns: repeat(4, auto); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  .seg button { border: 0; border-right: 1px solid var(--border-soft); background: none; padding: 0 var(--s4); min-height: 34px; color: var(--muted); }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: var(--surface-2); color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+  .demo-desc { margin: 0; flex: 1 1 280px; font-size: 13px; color: var(--muted); }
+  .demo-desc strong { color: var(--text); font-weight: 600; }
+
+  /* ---------- Cabeçalho da página ---------- */
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); margin-bottom: var(--s5); }
+  .title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+  .proto-tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--border); border-radius: 3px; padding: 1px 6px; background: var(--surface); }
+  .sub { margin: var(--s1) 0 0; color: var(--muted); }
+
+  .btn { border: 1px solid var(--border); background: var(--surface); padding: 0 var(--s4); min-height: 36px; border-radius: var(--radius); white-space: nowrap; }
+  .btn:hover:not(:disabled) { background: #eceef1; }
+  .btn:disabled { opacity: .5; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
+  .btn-danger { border-color: #d9a5a1; color: var(--danger); font-weight: 600; }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+  .btn-link { border: 0; background: none; color: var(--accent); padding: 0 var(--s2); min-height: 36px; }
+  .btn-link:hover { text-decoration: underline; }
+
+  /* ---------- Indicadores: uma faixa dividida, não cartões soltos ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--s4); overflow: hidden; }
+  .kpi { text-align: left; border: 0; background: none; padding: var(--s4) var(--s4); border-right: 1px solid var(--border-soft); }
+  .kpi:last-child { border-right: 0; }
+  .kpi:hover { background: var(--surface-2); }
+  .kpi[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+  .kpi-label { display: block; font-size: 13px; color: var(--muted); }
+  .kpi-value { display: block; font-size: 26px; font-weight: 600; line-height: 1.2; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi-note { display: block; font-size: 12px; color: var(--muted); }
+
+  /* ---------- Painel com filtros e tabela ---------- */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .tabs { display: flex; gap: var(--s1); padding: 0 var(--s4); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab { border: 0; background: none; padding: var(--s3); color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab[aria-pressed="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+  .tab .n { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .filters input[type="search"] { flex: 1 1 240px; min-width: 0; }
+  .filters input, .filters select, .field input, .field select, .field textarea, .item-row select, .item-row input {
+    border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 0 var(--s3); min-height: 36px;
+  }
+  .adv { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+  #advToggle { display: none; }
+
+  .scope-chip { display: inline-flex; align-items: center; gap: var(--s2); font-size: 12px; background: var(--accent-soft); color: var(--accent-dark); border-radius: 999px; padding: 2px 4px 2px 10px; }
+  .scope-chip button { border: 0; background: none; color: inherit; padding: 0 6px; font-size: 14px; line-height: 1; }
+
+  /* ---------- Tabela ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; min-width: 780px; border-collapse: collapse; table-layout: fixed; }
+  th, td { text-align: left; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  th { padding-top: var(--s2); padding-bottom: var(--s2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--surface); border-bottom-color: var(--border); }
+  tbody tr { height: 60px; cursor: pointer; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+  tbody tr.mine { box-shadow: inset 3px 0 0 var(--accent); }
+
+  .col-valor { width: 118px; } .col-cc { width: 140px; } .col-etapa { width: 170px; } .col-tempo { width: 110px; } .col-stat { width: 128px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th.num .sort { justify-content: flex-end; }
+
+  .sort { border: 0; background: none; padding: 0; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; display: inline-flex; gap: 4px; align-items: center; }
+  .sort:hover { color: var(--text); }
+  th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(--text); }
+
+  .open-link { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .open-link:hover { text-decoration: underline; }
+  .meta { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta-cc { display: none; }
+  .etapa .you { display: block; font-size: 12px; font-weight: 600; color: var(--accent-dark); }
+  .etapa.off { color: var(--muted); }
+  .tempo.slow { color: var(--warn); font-weight: 600; }
+  .tempo.off { color: var(--muted); }
+
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+  .s-andamento { color: #6b4300; border-color: #ead7a8; background: #fdf6e6; }
+  .s-autorizada { color: var(--ok); border-color: #c4dfc9; background: #eef7f0; }
+  .s-rejeitada { color: var(--danger); border-color: #e8bcb8; background: var(--danger-soft); }
+
+  .empty { padding: var(--s6) var(--s4); text-align: center; color: var(--muted); }
+  .empty p { margin: 0 0 var(--s3); }
+  .panel-foot { padding: var(--s3) var(--s4); border-top: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 13px; }
+  .disclaimer { margin: var(--s4) 0 0; font-size: 12px; color: var(--muted); }
+
+  /* ---------- Diálogos (detalhe e nova solicitação) ---------- */
+  dialog { border: 1px solid var(--border); border-radius: 8px; padding: 0; width: min(760px, calc(100% - 24px)); max-height: calc(100% - 24px); color: var(--text); background: var(--surface); }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(20, 28, 38, .45); }
+  .dlg-head { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); }
+  .dlg-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+  .dlg-sub { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
+  .dlg-body { padding: var(--s4) var(--s5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-content: start; overflow-y: auto; }
+  .dlg-foot { padding: var(--s3) var(--s5); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; align-items: center; gap: var(--s2); background: var(--surface-2); flex-wrap: wrap; }
+  .dlg-foot .grow { margin-right: auto; font-size: 13px; color: var(--muted); }
+  h3 { margin: 0 0 var(--s2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+
+  .field label { display: block; margin-bottom: var(--s1); font-weight: 600; font-size: 13px; }
+  .field input, .field select, .field textarea { width: 100%; }
+  .field textarea { padding: var(--s2) var(--s3); resize: vertical; }
+  .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--danger); }
+  .error { margin: var(--s1) 0 0; font-size: 12px; color: var(--danger); }
+  .hint { margin: var(--s1) 0 0; font-size: 12px; color: var(--muted); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+
+  /* Resumo e etapas no detalhe */
+  .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s3) var(--s5); margin: 0; }
+  .summary dt { font-size: 12px; color: var(--muted); }
+  .summary dd { margin: 0; font-weight: 600; }
+  .summary .big { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+  .step { border-top: 3px solid var(--border); padding-top: var(--s2); font-size: 13px; }
+  .step small { display: block; color: var(--muted); font-size: 12px; }
+  .step.done { border-top-color: var(--ok); }
+  .step.current { border-top-color: var(--accent); }
+  .step.current strong { color: var(--accent-dark); }
+  .step.rejected { border-top-color: var(--danger); }
+  .step.rejected strong, .step.rejected small { color: var(--danger); }
+  .step.pending strong { color: var(--muted); font-weight: 500; }
+
+  .items-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+  .items { width: 100%; min-width: 440px; border-collapse: collapse; table-layout: auto; }
+  .items th, .items td { padding: var(--s2) var(--s3); font-size: 13px; }
+  .items th { background: var(--surface-2); }
+  .items tbody tr { height: auto; cursor: default; }
+  .items tbody tr:hover { background: none; }
+  .items tfoot td { font-weight: 600; border-bottom: 0; background: var(--surface-2); }
+  .items .code { display: block; font-size: 12px; color: var(--muted); }
+  .just { margin: 0; white-space: pre-wrap; }
+
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 var(--s4); border-left: 2px solid var(--border); display: grid; gap: var(--s4); }
+  .timeline li { position: relative; }
+  .timeline li::before { content: ""; position: absolute; left: calc(-1 * var(--s4) - 6px); top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--muted); }
+  .timeline li.ok::before { border-color: var(--ok); }
+  .timeline li.no::before { border-color: var(--danger); }
+  .t-head { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+  .t-when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .t-who, .t-note { font-size: 13px; color: var(--muted); margin: 0; }
+  .t-note { color: var(--text); margin-top: var(--s1); }
+
+  .decision { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4); background: var(--surface-2); display: grid; gap: var(--s3); }
+  .decision p { margin: 0; font-size: 13px; }
+  .decision .btns { display: flex; gap: var(--s2); justify-content: flex-end; flex-wrap: wrap; }
+  .notice { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--radius); font-size: 13px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+  .notice.ok { background: #eef7f0; border-color: #c4dfc9; color: var(--ok); }
+  .notice.no { background: var(--danger-soft); border-color: #e8bcb8; color: var(--danger); }
+
+  /* Itens do formulário de nova solicitação */
+  .item-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 112px auto; gap: var(--s2); align-items: start; margin-bottom: var(--s2); }
+  .item-row select, .item-row input { width: 100%; }
+  .item-row output { display: block; min-height: 36px; line-height: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+  .item-row.invalid select, .item-row.invalid input { border-color: var(--danger); }
+  .item-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 112px 76px; gap: var(--s2); font-size: 12px; color: var(--muted); margin-bottom: var(--s1); }
+  .total-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--border); margin-top: var(--s3); }
+  .total-line strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+  .toast { position: fixed; left: 50%; bottom: var(--s5); transform: translateX(-50%); background: var(--sidebar); color: #fff; padding: var(--s3) var(--s4); border-radius: var(--radius); font-size: 13px; z-index: 50; max-width: calc(100% - 32px); }
+
+  .mobile-bar { display: none; }
+  .scrim { display: none; }
+
+  /* ---------- Tablet: menu vira gaveta ---------- */
+  @media (max-width: 1024px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; transform: translateX(-100%); transition: transform .2s; z-index: 20; }
+    .sidebar.open { transform: none; }
+    .scrim.show { display: block; position: fixed; inset: 0; background: rgba(20,28,38,.45); z-index: 10; }
+    .topbar { display: flex; align-items: center; gap: var(--s3); background: var(--sidebar); color: #fff; padding: var(--s2) var(--s4); position: sticky; top: 0; z-index: 5; }
+    .topbar button { background: none; border: 1px solid #3a4a62; color: #fff; border-radius: var(--radius); padding: 0 var(--s3); min-height: 32px; }
+    .main { padding: var(--s5) var(--s4); }
+    .kpi { padding: var(--s3); }
+    .kpi-value { font-size: 22px; }
+  }
+
+  /* ---------- Celular: lista compacta, filtros recolhidos, botão fixo ---------- */
+  @media (max-width: 860px) {
+    .main { padding-bottom: 88px; }
+    body.sem-barra .main { padding-bottom: var(--s5); }
+    .page-head .btn-new-head { display: none; }
+
+    .demo-bar { gap: var(--s2); }
+    .seg { display: grid; width: 100%; }
+    .seg button { padding: 0 2px; font-size: 13px; }
+
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .kpi { border-bottom: 1px solid var(--border-soft); }
+    .kpi:nth-child(2n) { border-right: 0; }
+    .kpi:last-child { grid-column: 1 / -1; border-bottom: 0; }
+
+    .filters input[type="search"] { flex: 1 1 0; }
+    #advToggle { display: inline-flex; align-items: center; }
+    .adv { display: none; width: 100%; flex-direction: column; align-items: stretch; }
+    .adv.open { display: flex; }
+    .adv select { width: 100%; }
+
+    /* Só a tabela principal (.lista) vira lista de blocos; a tabela de produtos do detalhe continua tabela */
+    table.lista { min-width: 0; }
+    .lista thead { display: none; }
+    table.lista, .lista tbody { display: block; }
+    .lista tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; height: auto; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border-soft); }
+    .lista tbody tr:last-child { border-bottom: 0; }
+    .lista td { display: block; padding: 0; border: 0; }
+    td.sol { grid-column: 1 / -1; }
+    .meta { white-space: normal; }
+    .meta-cc { display: inline; }
+    td.cc { display: none; }
+    td.valor { grid-column: 1; grid-row: 2; text-align: left; font-weight: 600; }
+    td.stat { grid-column: 2; grid-row: 2; }
+    td.etapa { grid-column: 1; grid-row: 3; font-size: 13px; }
+    td.tempo { grid-column: 2; grid-row: 3; text-align: right; font-size: 13px; }
+
+    .mobile-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; padding: var(--s3) var(--s4); background: var(--surface); border-top: 1px solid var(--border); z-index: 8; }
+    .mobile-bar .btn { width: 100%; min-height: 44px; }
+    .toast { bottom: 80px; }
+    body.sem-barra .toast { bottom: var(--s4); }
+
+    /* Diálogos ocupam a tela inteira no celular */
+    dialog { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; border: 0; }
+    .dlg-head, .dlg-body, .dlg-foot { padding-left: var(--s4); padding-right: var(--s4); }
+    .dlg-body { flex: 1; }
+    .summary { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr; gap: var(--s3); }
+    .step { border-top: 0; border-left: 3px solid var(--border); padding: 0 0 0 var(--s3); }
+    .step.done { border-left-color: var(--ok); } .step.current { border-left-color: var(--accent); } .step.rejected { border-left-color: var(--danger); }
+    .items { min-width: 0; }
+    .items th, .items td { padding: var(--s2) var(--s2); }
+    .items th { font-size: 11px; letter-spacing: 0; }
+    .item-head { display: none; }
+    .item-row { grid-template-columns: 1fr 1fr auto; }
+    .item-row select { grid-column: 1 / -1; }
+    .item-row output { text-align: left; }
+  }
+
+  @media (max-width: 480px) {
+    .row { grid-template-columns: 1fr; }
+    .summary { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+  /* ---------- Refinamento visual: menu azul acinzentado, cabeçalho com busca, área de atenção ---------- */
+  :root { --bg: #f1f4f8; --sidebar: #e4eaf2; --sidebar-hover: #d8e1ed; --sidebar-text: #3b4a5e; --navy: #17306b; }
+  .sidebar { border-right: 1px solid #d3dce8; }
+  .brand { color: var(--text); }
+  .brand small { color: var(--muted); }
+  .nav-title { opacity: 1; color: #66758a; }
+  .nav a:hover { background: var(--sidebar-hover); color: var(--text); }
+  .nav a[aria-current="page"] { background: #fff; color: var(--accent-dark); border-left-color: var(--accent); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(23, 48, 107, .08); }
+  .nav a.soon { opacity: .6; }
+  .sidebar-foot { border-top-color: #d3dce8; color: var(--text); }
+  .sidebar-foot .role, .sidebar-foot .note { opacity: 1; color: var(--muted); }
+
+  .topbar { display: flex; align-items: center; gap: var(--s3); background: var(--surface); color: var(--text); padding: var(--s2) var(--s6); position: sticky; top: 0; z-index: 5; min-height: 56px; border-bottom: 1px solid var(--border); }
+  .topbar .search { flex: 1 1 auto; max-width: 520px; }
+  .topbar .search input { width: 100%; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius); padding: 0 var(--s3); min-height: 38px; }
+  .topbar .who { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .topbar .who strong { color: var(--text); }
+  #menuBtn { display: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 0 var(--s3); min-height: 36px; }
+  @media (max-width: 1024px) { #menuBtn { display: inline-block; } .topbar { padding: var(--s2) var(--s4); } }
+  @media (max-width: 860px) { .topbar .who { display: none; } }
+
+  h3.sec { margin: var(--s5) 0 var(--s2); }
+  .attn { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: var(--s2); }
+  .attn-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5); background: var(--navy); color: #fff; }
+  .attn-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  .attn-head p { margin: 2px 0 0; font-size: 13px; color: #c3d0ea; }
+  .attn-count { font-size: 30px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  .attn-list { list-style: none; margin: 0; padding: 0; }
+  .attn-item { display: grid; grid-template-columns: minmax(0, 1fr) 120px 190px auto; gap: var(--s4); align-items: center; padding: var(--s3) var(--s5); border-bottom: 1px solid var(--border-soft); }
+  .a-main { min-width: 0; }
+  .a-etapa { font-size: 13px; }
+  .a-etapa small { display: block; font-size: 12px; color: var(--muted); }
+  .a-etapa small.slow { color: var(--warn); font-weight: 600; }
+  .attn-empty { padding: var(--s5); color: var(--muted); }
+  .attn-foot { padding: var(--s2) var(--s5); border-top: 1px solid var(--border-soft); background: var(--surface-2); text-align: right; }
+  .etapas { grid-template-columns: repeat(4, 1fr); margin-bottom: 0; }
+  .etapas .kpi-value { font-size: 22px; }
+  @media (max-width: 860px) {
+    .attn-head, .attn-item { padding-left: var(--s4); padding-right: var(--s4); }
+    .attn-item { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); }
+    .a-valor { grid-column: 1; grid-row: 2; text-align: left; font-weight: 600; }
+    .a-etapa { grid-column: 1 / -1; grid-row: 3; }
+    .a-btn { grid-column: 2; grid-row: 1 / span 2; }
+    .etapas { grid-template-columns: repeat(2, 1fr); }
+    .etapas .kpi:last-child { grid-column: auto; }
+    .etapas .kpi:nth-last-child(-n+2) { border-bottom: 0; }
+  }
+
+  /* ---------- Tela de análise (Relatórios) ---------- */
+  .rel-filters select { flex: 1 1 180px; min-width: 0; }
+  .rel-filters { margin-bottom: var(--s3); border-bottom: 1px solid var(--border); }
+  .kpis4 { grid-template-columns: repeat(4, 1fr); }
+  .kpis4 .kpi { cursor: default; }
+  .kpis4 .kpi:hover { background: none; }
+  .kpis4 .kpi-value { font-size: 22px; }
+  .rel-note { margin: var(--s2) 0 var(--s4); font-size: 12px; color: var(--muted); }
+  .rel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-bottom: var(--s3); }
+  .rel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin-bottom: var(--s4); }
+  .chart { padding: var(--s4) var(--s5); }
+  .chart h2 { margin: 0 0 var(--s1); font-size: 15px; font-weight: 600; }
+  .chart .cap { margin: 0 0 var(--s3); font-size: 12px; color: var(--muted); }
+  .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+  .hb { display: grid; grid-template-columns: 150px minmax(0, 1fr) 104px; gap: var(--s3); align-items: center; font-size: 13px; }
+  .hb-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hb-t { height: 12px; background: var(--border-soft); border-radius: 3px; overflow: hidden; }
+  .hb-f { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .hb-v { text-align: right; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--s4); margin: 0 0 var(--s3); font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .vc { display: flex; gap: var(--s3); }
+  .vc-m { flex: 1 1 0; min-width: 0; }
+  .vc-bars { height: 170px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; border-bottom: 1px solid var(--border); }
+  .vc-bars i { display: block; width: 100%; max-width: 24px; min-height: 1px; border-radius: 2px 2px 0 0; }
+  .vc-lbl { display: block; margin-top: var(--s1); text-align: center; font-size: 12px; color: var(--muted); }
+  .vc-max { margin: 0 0 var(--s2); font-size: 12px; color: var(--muted); }
+  .rel-table { min-width: 0; table-layout: auto; }
+  .rel-table tbody tr { height: auto; cursor: default; }
+  .rel-table tbody tr:hover { background: none; }
+  .rel-table tfoot td { font-weight: 600; border-bottom: 0; background: var(--surface-2); }
+  .rel-table .pc { color: var(--muted); }
+  @media (max-width: 860px) {
+    .kpis4 { grid-template-columns: repeat(2, 1fr); }
+    .kpis4 .kpi:last-child { grid-column: auto; }
+    .kpis4 .kpi:nth-last-child(-n+2) { border-bottom: 0; }
+    .kpis4 .kpi-value { font-size: 20px; }
+    .rel-grid { grid-template-columns: minmax(0, 1fr); }
+    .chart { padding: var(--s4); }
+    .hb { grid-template-columns: 96px minmax(0, 1fr) 92px; gap: var(--s2); font-size: 12px; }
+    .hb-l { white-space: normal; line-height: 1.25; }
+    .rel-table th, .rel-table td { padding: var(--s2) 6px; font-size: 12px; }
+    .vc { gap: var(--s2); }
+    .rel-filters select { flex: 1 1 45%; }
+  }
+  @media (max-width: 480px) { .rel-filters select { flex-basis: 100%; } }
+
+  /* ---------- Hierarquia simplificada: menos caixas, ação primeiro, lista como área principal ---------- */
+  /* Seletor de perfil: pequeno e discreto (é só uma ferramenta de teste) */
+  .demo-bar { border-bottom: 0; margin-bottom: var(--s3); padding-bottom: 0; gap: var(--s1) var(--s3); }
+  .demo-label { font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .seg button { min-height: 28px; padding: 0 var(--s3); font-size: 12px; }
+  .seg button[aria-pressed="true"] { background: #4a5a72; }
+  .demo-desc { flex: 1 1 auto; font-size: 12px; }
+  h1 { font-size: 24px; }
+  .page-head { margin-bottom: var(--s4); }
+
+  /* "Aguardando minha ação": lista simples, sem caixa */
+  .attn { background: none; border: 0; border-radius: 0; overflow: visible; margin-bottom: var(--s4); }
+  .attn-head { background: none; color: var(--text); padding: 0 0 var(--s2); justify-content: flex-start; gap: var(--s2); border-bottom: 1px solid var(--border); }
+  .attn-head h2 { font-size: 16px; }
+  .attn-count { font-size: 12px; font-weight: 600; line-height: 1.5; color: #fff; background: var(--accent); border-radius: 999px; padding: 0 8px; }
+  .attn-item { grid-template-columns: minmax(0, 1fr) 220px auto; padding: var(--s3) 0; }
+  .attn-foot { background: none; border: 0; padding: var(--s2) 0 0; text-align: left; }
+  .attn-none { margin: 0 0 var(--s4); font-size: 13px; color: var(--muted); }
+
+  /* Indicadores em linha, sem moldura */
+  .kpis.slim { background: none; border: 0; border-radius: 0; overflow: visible; gap: var(--s5); margin-bottom: var(--s4); grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+  .kpis4.slim { --cols: 4; margin-bottom: var(--s2); }
+  .kpis.slim .kpi { padding: var(--s2) 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
+  .kpis.slim .kpi:hover { background: none; }
+  .kpis.slim .kpi[aria-pressed="true"] { background: none; box-shadow: none; border-bottom-color: var(--accent); }
+
+  /* Relatórios: gráficos e tabela sem caixas */
+  .panel.chart { background: none; border: 0; border-radius: 0; padding: 0; overflow: visible; }
+  .rel-filters { background: none; border: 0; padding: 0; margin-bottom: var(--s4); }
+  #viewRel .chart h2 { font-size: 16px; }
+  .vc-bars { height: 210px; }
+  .rel-tools { margin: var(--s5) 0 var(--s3); }
+  .rel-grid { gap: var(--s6); margin-bottom: var(--s5); }
+  .chart { padding: 0; }
+  .lista .meta { white-space: normal; }
+  .btn-new-head:disabled { display: none; }   /* quem não pode criar não vê o botão apagado */
+
+  @media (max-width: 860px) {
+    .demo-desc { display: none; }
+    .attn-item { grid-template-columns: minmax(0, 1fr) auto; padding: var(--s3) 0; }
+    .a-etapa { grid-column: 1; grid-row: 2; }
+    .a-btn { grid-column: 2; grid-row: 1 / span 2; }
+    .attn-head { padding-left: 0; padding-right: 0; }
+    .kpis.slim { gap: var(--s3); }
+    .kpis.slim .kpi:last-child { grid-column: auto; }
+    .kpis4.slim { --cols: 2; }
+    .kpis.slim .kpi-value { font-size: 20px; }
+    .rel-grid { gap: var(--s5); }
+    .chart { padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="app">
+  <!-- ===== Menu lateral ===== -->
+  <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+    <div class="brand">FluxoDesk<small>Aryley Indústria e Serviços</small></div>
+
+    <nav class="nav">
+      <div class="nav-title">Compras</div>
+      <a href="#" id="navAll" aria-current="page">Solicitações de compra <span class="count" id="navTotal"></span></a>
+      <a href="#" id="navMine">Aguardando minha ação <span class="count" id="navAction"></span></a>
+      <div class="nav-title">Cadastros</div>
+      <a href="#" class="soon" title="Não disponível no protótipo">Catálogo de produtos</a>
+      <a href="#" class="soon" title="Não disponível no protótipo">Centros de custo</a>
+      <a href="#" id="navRel">Relatórios</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span id="sbName"></span><span class="role" id="sbRole"></span>
+      <p class="note">Protótipo com dados fictícios, sem integração com o Protheus.</p>
+    </div>
+  </aside>
+
+  <!-- ===== Conteúdo ===== -->
+  <div>
+    <header class="topbar">
+      <button type="button" id="menuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">Menu</button>
+      <div class="search"><input type="search" id="q" placeholder="Buscar por número, solicitante ou produto" aria-label="Buscar solicitações"></div>
+      <span class="who" id="who"></span>
+    </header>
+
+    <main class="main">
+      <div class="demo-bar">
+        <span class="demo-label" id="demoLabel">Perfil de demonstração</span>
+        <div class="seg" id="seg" role="group" aria-labelledby="demoLabel">
+          <button type="button" data-perfil="solicitante">Solicitante</button>
+          <button type="button" data-perfil="financeiro">Financeiro</button>
+          <button type="button" data-perfil="gestor">Gestor</button>
+          <button type="button" data-perfil="diretor">Diretor</button>
+        </div>
+        <p class="demo-desc" id="demoDesc"></p>
+      </div>
+
+      <div id="viewCompras">
+      <div class="page-head">
+        <div>
+          <div class="title-row"><h1>Solicitações de compra</h1><span class="proto-tag">Protótipo</span></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-new-head" data-new>Nova solicitação</button>
+      </div>
+
+      <section class="attn" id="attnSec" aria-labelledby="attnTitle">
+        <div class="attn-head"><h2 id="attnTitle"></h2><span class="attn-count" id="attnCount"></span></div>
+        <ul class="attn-list" id="attnList"></ul>
+        <div class="attn-foot" id="attnFoot" hidden><button type="button" class="btn-link" id="attnAll"></button></div>
+      </section>
+      <p class="attn-none" id="attnNone" hidden></p>
+
+      <section class="kpis slim" aria-label="Indicadores">
+        <button type="button" class="kpi" data-kpi="acao"><span class="kpi-label">Aguardando minha ação</span><span class="kpi-value" id="kAcao"></span><span class="kpi-note" id="kAcaoNote"></span></button>
+        <button type="button" class="kpi" data-kpi="pend"><span class="kpi-label">Em andamento</span><span class="kpi-value" id="kAndam"></span><span class="kpi-note" id="kPend"></span></button>
+        <button type="button" class="kpi" data-kpi="aut"><span class="kpi-label">Autorizadas</span><span class="kpi-value" id="kAut"></span><span class="kpi-note">Aprovação final concluída</span></button>
+      </section>
+
+      <section class="panel" aria-label="Lista de solicitações">
+        <div class="tabs" id="tabs" role="group" aria-label="Filtrar por status"></div>
+
+        <div class="filters">
+          <button type="button" class="btn" id="advToggle" aria-expanded="false" aria-controls="adv">Filtros</button>
+          <div class="adv" id="adv">
+            <select id="fPeriodo" aria-label="Período">
+              <option value="">Qualquer período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="mes">Este mês</option>
+            </select>
+            <select id="fCc" aria-label="Centro de custo"><option value="">Todos os centros de custo</option></select>
+            <select id="fEtapa" aria-label="Etapa atual"><option value="">Todas as etapas</option></select>
+          </div>
+          <span class="scope-chip" id="chip" hidden><span id="chipText"></span><button type="button" id="chipX" aria-label="Remover filtro do indicador">&times;</button></span>
+          <button type="button" class="btn-link" id="clearBtn" hidden>Limpar filtros</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="lista">
+            <colgroup><col><col class="col-valor"><col class="col-cc"><col class="col-etapa"><col class="col-tempo"><col class="col-stat"></colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Solicitação</th>
+                <th scope="col" class="num" aria-sort="none" data-th="valor"><button type="button" class="sort" data-sort="valor">Valor <span class="arrow"></span></button></th>
+                <th scope="col">Centro de custo</th>
+                <th scope="col">Etapa atual</th>
+                <th scope="col" aria-sort="none" data-th="tempo"><button type="button" class="sort" data-sort="tempo">Aguardando <span class="arrow"></span></button></th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+
+        <div class="empty" id="empty" hidden>
+          <p id="emptyMsg">Nenhuma solicitação encontrada com esses filtros.</p>
+          <button type="button" class="btn" id="emptyClear">Limpar filtros</button>
+        </div>
+        <div class="panel-foot" id="foot" aria-live="polite"></div>
+      </section>
+
+      </div><!-- fim da tela Compras -->
+
+      <!-- ===== Tela de análise de gastos (Relatórios) ===== -->
+      <div id="viewRel" hidden>
+        <div class="page-head">
+          <div>
+            <div class="title-row"><h1>Análise de gastos</h1><span class="proto-tag">Valores fictícios</span></div>
+          </div>
+        </div>
+
+        <p class="notice" id="relBloqueio" hidden>Os relatórios estão disponíveis para os perfis Financeiro, Gestor e Diretor. Troque o perfil de demonstração, no topo, para visualizar.</p>
+
+        <div id="relConteudo">
+          <div class="panel filters rel-filters" role="group" aria-label="Filtros da análise">
+            <select id="rPeriodo" aria-label="Período">
+              <option value="">Todo o período</option><option value="3">Últimos 3 meses</option><option value="mes">Este mês</option><option value="ant">Mês anterior</option>
+            </select>
+            <select id="rSetor" aria-label="Setor"><option value="">Todos os setores</option></select>
+            <select id="rCat" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+            <select id="rForn" aria-label="Fornecedor"><option value="">Todos os fornecedores</option></select>
+            <button type="button" class="btn-link" id="rLimpar" hidden>Limpar filtros</button>
+          </div>
+          <p class="rel-note" id="rEscopo" hidden></p>
+
+          <section class="kpis kpis4 slim" aria-label="Indicadores de compras">
+            <div class="kpi"><span class="kpi-label">Valor solicitado</span><span class="kpi-value" id="rSol"></span><span class="kpi-note">Todas as solicitações</span></div>
+            <div class="kpi"><span class="kpi-label">Valor aprovado</span><span class="kpi-value" id="rAprov"></span><span class="kpi-note">Solicitações autorizadas</span></div>
+            <div class="kpi"><span class="kpi-label">Valor em pedidos de compra</span><span class="kpi-value" id="rPed"></span><span class="kpi-note">Autorizadas com pedido</span></div>
+            <div class="kpi"><span class="kpi-label">Solicitações pendentes</span><span class="kpi-value" id="rPend"></span><span class="kpi-note">Em análise ou aprovação</span></div>
+          </section>
+          <p class="rel-note">Valores fictícios. Solicitado, aprovado e em pedidos são medidas diferentes. Meses pela data da solicitação.</p>
+
+          <section class="chart" aria-labelledby="chMesT">
+            <h2 id="chMesT">Gastos por mês</h2>
+            <p class="legend"><span><i style="background:#a9bbd3"></i>Solicitado</span><span><i style="background:var(--accent)"></i>Aprovado</span><span><i style="background:var(--navy)"></i>Em pedidos</span></p>
+            <div id="chMes"></div>
+          </section>
+
+          <div class="rel-tools">
+            <span class="demo-label" id="medLabel">Medida dos gráficos</span>
+            <div class="seg" id="medSeg" role="group" aria-labelledby="medLabel" style="grid-template-columns: repeat(3, auto)">
+              <button type="button" data-med="sol">Solicitado</button><button type="button" data-med="aprov">Aprovado</button><button type="button" data-med="ped">Em pedidos</button>
+            </div>
+          </div>
+
+          <div class="rel-grid">
+            <section class="panel chart" aria-labelledby="chSetorT"><h2 id="chSetorT">Gastos por setor</h2><p class="cap" id="capSetor"></p><ul class="hbars" id="chSetor"></ul></section>
+            <section class="panel chart" aria-labelledby="chCatT"><h2 id="chCatT">Gastos por categoria</h2><p class="cap" id="capCat"></p><ul class="hbars" id="chCat"></ul></section>
+          </div>
+
+          <section class="panel chart" aria-labelledby="tbSetorT">
+            <h2 id="tbSetorT">Resumo por setor</h2>
+            <p class="cap">O percentual considera o valor solicitado total dos filtros atuais.</p>
+            <div class="table-wrap"><table class="rel-table">
+              <thead><tr><th scope="col">Setor</th><th scope="col" class="num">Solic.</th><th scope="col" class="num">Valor solicitado</th><th scope="col" class="num">Valor aprovado</th><th scope="col" class="num">% do total</th></tr></thead>
+              <tbody id="tbSetor"></tbody>
+            </table></div>
+          </section>
+        </div>
+      </div>
+
+      <p class="disclaimer">Protótipo de demonstração: dados fictícios da Aryley, mantidos só em memória (recarregar a página restaura o início). Sem integração com o Protheus ou outro sistema. O seletor de perfil não é login.</p>
+    </main>
+  </div>
+</div>
+
+<div class="mobile-bar" id="mobileBar"><button type="button" class="btn btn-primary" data-new>Nova solicitação</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- ===== Detalhe da solicitação ===== -->
+<dialog id="detail" aria-labelledby="dTitle">
+  <div class="dlg-head">
+    <div>
+      <h2><span id="dTitle"></span><span id="dBadge"></span></h2>
+      <p class="dlg-sub" id="dSub"></p>
+    </div>
+    <button type="button" class="btn" id="dClose">Fechar</button>
+  </div>
+  <div class="dlg-body" id="dBody"></div>
+</dialog>
+
+<!-- ===== Nova solicitação ===== -->
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form id="form" novalidate style="display:contents">
+    <div class="dlg-head">
+      <div>
+        <h2 id="dlgTitle">Nova solicitação de compra</h2>
+        <p class="dlg-sub">Será enviada para análise do Financeiro.</p>
+      </div>
+    </div>
+    <div class="dlg-body">
+      <div class="field" id="gCc">
+        <label for="nCc">Centro de custo</label>
+        <select id="nCc" aria-describedby="eCc"></select>
+        <p class="error" id="eCc" hidden>Selecione o centro de custo.</p>
+      </div>
+
+      <div>
+        <h3>Produtos</h3>
+        <div class="item-head" aria-hidden="true"><span>Produto</span><span>Qtde.</span><span style="text-align:right">Subtotal</span><span></span></div>
+        <div id="itens"></div>
+        <button type="button" class="btn" id="addItem">Adicionar produto</button>
+        <p class="error" id="eItens" hidden></p>
+        <div class="total-line"><span>Total da solicitação</span><strong id="nTotal">R$ 0,00</strong></div>
+        <p class="hint" id="nRegra"></p>
+      </div>
+
+      <div class="field" id="gJust">
+        <label for="nJust">Justificativa</label>
+        <textarea id="nJust" rows="3" maxlength="400" placeholder="Por que esta compra é necessária?" aria-describedby="eJust"></textarea>
+        <p class="error" id="eJust" hidden>Descreva a justificativa com pelo menos 10 caracteres.</p>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="cancelBtn">Cancelar</button>
+      <button type="submit" class="btn btn-primary">Enviar solicitação</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // ==================================================================
+  //  PARTE 1: DADOS E REGRAS (sem nada de tela, só lógica)
+  //  Tudo fictício e mantido em memória. No sistema real, isso virá
+  //  do back-end em Python.
+  // ==================================================================
+  const AGORA = Date.now();
+  const H = 3600000;                       // uma hora em milissegundos
+  const DIA = 24 * H;
+  const hrs = n => AGORA - n * H;          // "n horas atrás"
+  const pad = n => String(n).padStart(2, "0");
+
+  // Regra fictícia por valor: até o limite aprova o Gestor; acima, o Diretor
+  const LIMITE_GESTOR = 5000;
+  const PRAZO_INTERNO_DIAS = 2;            // acima disso, o tempo de espera é destacado
+
+  const moeda = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const dataBR = ts => { const d = new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  const dataHora = ts => { const d = new Date(ts); return `${dataBR(ts)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+  const CATALOGO = [
+    { cod: "AR-1001", nome: "Luva de segurança nitrílica", un: "par", preco: 12.90 },
+    { cod: "AR-1002", nome: "Capacete de segurança classe B", un: "un", preco: 38.50 },
+    { cod: "AR-1003", nome: "Óculos de proteção incolor", un: "un", preco: 9.80 },
+    { cod: "AR-2001", nome: "Rolamento rígido 6204", un: "un", preco: 24.00 },
+    { cod: "AR-2002", nome: "Correia dentada industrial", un: "un", preco: 186.00 },
+    { cod: "AR-2003", nome: "Lubrificante industrial 20 L", un: "un", preco: 640.00 },
+    { cod: "AR-3001", nome: "Papel A4 75 g", un: "resma", preco: 27.90 },
+    { cod: "AR-3002", nome: "Toner preto para impressora laser", un: "un", preco: 289.00 },
+    { cod: "AR-3003", nome: "Monitor 24 polegadas", un: "un", preco: 899.00 },
+    { cod: "AR-3004", nome: "Notebook corporativo 14 polegadas", un: "un", preco: 4690.00 },
+    { cod: "AR-4001", nome: "Palete de madeira PBR", un: "un", preco: 69.00 },
+    { cod: "AR-4002", nome: "Filme stretch 500 mm", un: "rolo", preco: 58.00 },
+    { cod: "AR-4004", nome: "Módulo de esteira transportadora", un: "un", preco: 12400.00 }
+  ];
+  const produto = cod => CATALOGO.find(p => p.cod === cod);
+
+  const CENTROS = [
+    { cod: "1010", nome: "Produção" }, { cod: "1020", nome: "Manutenção" }, { cod: "1030", nome: "Expedição" },
+    { cod: "1040", nome: "Administrativo" }, { cod: "1050", nome: "TI" }, { cod: "1060", nome: "Almoxarifado" }
+  ];
+  const rotuloCc = cod => { const c = CENTROS.find(x => x.cod === cod); return c ? `${c.cod} · ${c.nome}` : cod; };
+
+  // Perfis de demonstração (NÃO é autenticação: só mostra o que cada papel veria)
+  const PERFIS = {
+    solicitante: { rotulo: "Solicitante", nome: "Marina Teixeira", cargo: "Analista de Operações" },
+    financeiro:  { rotulo: "Financeiro",  nome: "Henrique Duarte", cargo: "Analista Financeiro" },
+    gestor:      { rotulo: "Gestor",      nome: "Rafael Campos",   cargo: "Gestor de Operações" },
+    diretor:     { rotulo: "Diretor",     nome: "Helena Brandão",  cargo: "Diretora Administrativa e Financeira" }
+  };
+
+  // Etapas do fluxo. "papel" é quem pode agir nela.
+  const ETAPAS = {
+    financeiro: { nome: "Análise financeira",   papel: "Financeiro" },
+    gestor:     { nome: "Aprovação do gestor",  papel: "Gestor" },
+    diretor:    { nome: "Aprovação do diretor", papel: "Diretor" },
+    autorizada: { nome: "Autorizada",           papel: null },
+    encerrada:  { nome: "Encerrada",            papel: null }
+  };
+
+  const totalItens = itens => Math.round(itens.reduce((t, i) => t + i.qtd * produto(i.cod).preco, 0) * 100) / 100;
+  const aprovadorFinal = total => total <= LIMITE_GESTOR ? "gestor" : "diretor";
+
+  const solicitacoes = [];
+  let ultimoNumero = 0;
+
+  function criarSolic({ n, solicitante, cc, itens, just }, em) {
+    const num = n || ultimoNumero + 1;
+    ultimoNumero = Math.max(ultimoNumero, num);
+    const s = {
+      n: num, codigo: `PC-${new Date(em).getFullYear()}-${String(num).padStart(4, "0")}`,
+      solicitante, cc, itens, just, total: totalItens(itens),
+      criada: em, desde: em, etapa: "financeiro", status: "Em andamento", rejeitadaEm: null, pedido: null,
+      historico: [{ em, ator: solicitante, papel: "Solicitante", acao: "Solicitação enviada", detalhe: "Encaminhada para análise financeira.", obs: "", obsRotulo: "" }]
+    };
+    solicitacoes.unshift(s);
+    solicitacoes.sort((a, b) => b.n - a.n);
+    return s;
+  }
+
+  // Quem pode agir agora nesta solicitação?
+  const podeAgir = (s, chave) => s.status === "Em andamento" && ETAPAS[s.etapa].papel === PERFIS[chave].rotulo;
+
+  // Quem pode ver? Solicitante: só as suas. Gestor: até o limite dele. Financeiro e Diretor: todas.
+  function podeVer(s, chave) {
+    if (chave === "solicitante") return s.solicitante === PERFIS.solicitante.nome;
+    if (chave === "gestor") return s.total <= LIMITE_GESTOR;
+    return true;
+  }
+
+  // Aprovar ou rejeitar, de acordo com a etapa atual. Lança erro se não for permitido.
+  function aplicar(s, acao, chave, obs, em) {
+    if (!podeAgir(s, chave)) throw new Error("Este perfil não pode agir nesta etapa.");
+    const p = PERFIS[chave];
+    const texto = (obs || "").trim();
+    const nomeEtapa = s.etapa === "financeiro" ? "na análise financeira" : s.etapa === "gestor" ? "pelo gestor" : "pelo diretor";
+
+    if (acao === "rejeitar") {
+      if (texto.length < 10) throw new Error("A justificativa da rejeição é obrigatória (mínimo de 10 caracteres).");
+      s.historico.push({ em, ator: p.nome, papel: p.rotulo, acao: `Rejeitada ${nomeEtapa}`, detalhe: "Fluxo encerrado. Nenhum pedido de compra será gerado.", obs: texto, obsRotulo: "Justificativa" });
+      s.rejeitadaEm = s.etapa;
+      s.etapa = "encerrada"; s.status = "Rejeitada";
+    } else if (s.etapa === "financeiro") {
+      const prox = aprovadorFinal(s.total);
+      const regra = prox === "gestor" ? `valor até ${moeda(LIMITE_GESTOR)}` : `valor acima de ${moeda(LIMITE_GESTOR)}`;
+      s.historico.push({ em, ator: p.nome, papel: p.rotulo, acao: "Análise financeira aprovada", detalhe: `Encaminhada para aprovação do ${prox} (${regra}).`, obs: texto, obsRotulo: "Observação" });
+      s.etapa = prox;
+    } else {
+      s.historico.push({ em, ator: p.nome, papel: p.rotulo, acao: `Aprovada ${nomeEtapa}`, detalhe: "Solicitação autorizada e pronta para gerar o pedido de compra.", obs: texto, obsRotulo: "Observação" });
+      s.etapa = "autorizada"; s.status = "Autorizada";
+    }
+    s.desde = em;
+  }
+
+  // Estado das 3 etapas mostradas no detalhe
+  function passos(s) {
+    const final = aprovadorFinal(s.total);
+    const lista = [
+      { nome: ETAPAS.financeiro.nome, chave: "financeiro", idx: 0 },
+      { nome: ETAPAS[final].nome, chave: final, idx: 1 },
+      { nome: "Autorizada", chave: "autorizada", idx: 2 }
+    ];
+    const idx = k => ({ financeiro: 0, gestor: 1, diretor: 1, autorizada: 2 })[k];
+    return lista.map(p => {
+      let estado;
+      if (s.status === "Autorizada") estado = "Concluída";
+      else if (s.status === "Rejeitada") { const r = idx(s.rejeitadaEm); estado = p.idx < r ? "Concluída" : p.idx === r ? "Rejeitada" : "Não ocorreu"; }
+      else { const c = idx(s.etapa); estado = p.idx < c ? "Concluída" : p.idx === c ? "Em andamento" : "Pendente"; }
+      return { ...p, estado };
+    });
+  }
+
+  // Tempo aguardando (só faz sentido enquanto o fluxo está em andamento)
+  const msAguardando = s => s.status === "Em andamento" ? Date.now() - s.desde : null;
+  function tempoTexto(s) {
+    const ms = msAguardando(s);
+    if (ms === null) return "—";
+    if (ms < H) return "menos de 1 h";
+    if (ms < DIA) return `${Math.floor(ms / H)} h`;
+    const d = Math.floor(ms / DIA);
+    return d === 1 ? "1 dia" : `${d} dias`;
+  }
+  const esperaLonga = s => { const ms = msAguardando(s); return ms !== null && ms >= PRAZO_INTERNO_DIAS * DIA; };
+
+  // ---------- Dados iniciais (cada passo é aplicado pelas mesmas regras de verdade) ----------
+  function semear(n, solicitante, cc, itens, just, h, passosSeed) {
+    const s = criarSolic({ n, solicitante, cc, itens: itens.map(([cod, qtd]) => ({ cod, qtd })), just }, hrs(h));
+    passosSeed.forEach(([chave, acao, obs, hAtras]) => aplicar(s, acao, chave, obs, hrs(hAtras)));
+  }
+  semear(140, "Marina Teixeira", "1060", [["AR-2003", 6]], "Estoque de lubrificante para o próximo trimestre.", 300,
+    [["financeiro", "aprovar", "", 280], ["gestor", "rejeitar", "Já existe saldo suficiente no almoxarifado. Use o estoque atual antes de uma nova compra.", 260]]);
+  semear(141, "Bianca Moreira", "1050", [["AR-3004", 5]], "Novos notebooks para a equipe de projetos.", 250,
+    [["financeiro", "rejeitar", "O orçamento do centro de custo TI já foi excedido neste mês. Reduza a quantidade ou reenvie no próximo ciclo.", 210]]);
+  semear(142, "Camila Freitas", "1030", [["AR-4001", 100]], "Reposição de paletes danificados.", 220,
+    [["financeiro", "aprovar", "", 200], ["diretor", "aprovar", "De acordo.", 190]]);
+  semear(143, "Marina Teixeira", "1010", [["AR-1002", 25], ["AR-1001", 60]], "Equipamentos de proteção para a turma de novos operadores.", 170,
+    [["financeiro", "aprovar", "Dentro do orçamento do centro de custo.", 150], ["gestor", "aprovar", "", 140]]);
+  semear(144, "Paulo Andrade", "1020", [["AR-4004", 2]], "Expansão da linha de embalagem, conforme projeto aprovado no planejamento anual.", 130,
+    [["financeiro", "aprovar", "Item previsto no orçamento de investimentos.", 100]]);
+  semear(145, "Letícia Prado", "1040", [["AR-3003", 3]], "Substituição de monitores com defeito nas estações do administrativo.", 75, []);
+  semear(146, "Marina Teixeira", "1040", [["AR-3001", 20], ["AR-3002", 3]], "Reposição de papel e toner do escritório administrativo.", 100,
+    [["financeiro", "aprovar", "", 76]]);
+  semear(147, "Paulo Andrade", "1020", [["AR-2001", 12], ["AR-2002", 4], ["AR-2003", 2]], "Peças para a manutenção preventiva da esteira 2.", 80,
+    [["financeiro", "aprovar", "", 52]]);
+  semear(148, "Camila Freitas", "1030", [["AR-4001", 200], ["AR-4002", 30]], "Paletes e filme para o aumento de volume de expedição previsto para o fim do mês.", 76,
+    [["financeiro", "aprovar", "Valor dentro do orçamento do centro de custo.", 26]]);
+  semear(149, "Bianca Moreira", "1050", [["AR-3004", 2], ["AR-3003", 2]], "Renovação de equipamentos da equipe de suporte, com mais de cinco anos de uso.", 30, []);
+  semear(150, "Marina Teixeira", "1010", [["AR-1001", 40], ["AR-1003", 30]], "Reposição mensal de EPIs da linha 2. O estoque atual cobre apenas 5 dias.", 5, []);
+
+  // ---------- Filtros, busca e ordenação ----------
+  const estado = { view: "compras", perfil: "solicitante", status: "", scope: "", periodo: "", cc: "", etapa: "", q: "", sort: null, dir: 1 };
+  const SCOPES = { acao: "Aguardando minha ação", fin: "Em análise financeira", aprov: "Aguardando gestor/diretor", aut: "Autorizadas", pend: "Pendentes de decisão" };
+  const DIR_INICIAL = { valor: -1, tempo: -1 };   // primeiro clique: maior valor / maior espera primeiro
+
+  function noEscopo(s, scope, chave) {
+    switch (scope) {
+      case "acao": return podeAgir(s, chave);
+      case "fin": return s.status === "Em andamento" && s.etapa === "financeiro";
+      case "aprov": return s.status === "Em andamento" && (s.etapa === "gestor" || s.etapa === "diretor");
+      case "aut": return s.status === "Autorizada";
+      case "pend": return s.status === "Em andamento";
+      default: return true;
+    }
+  }
+
+  function noPeriodo(s, periodo) {
+    if (!periodo) return true;
+    if (periodo === "mes") { const a = new Date(s.criada), h = new Date(); return a.getMonth() === h.getMonth() && a.getFullYear() === h.getFullYear(); }
+    return Date.now() - s.criada <= Number(periodo) * DIA;
+  }
+
+  const visiveis = chave => solicitacoes.filter(s => podeVer(s, chave));
+
+  function filtradas(e = estado) {
+    const q = e.q.trim().toLowerCase();
+    const lista = visiveis(e.perfil).filter(s =>
+      (!e.status || s.status === e.status) && noEscopo(s, e.scope, e.perfil) && noPeriodo(s, e.periodo) &&
+      (!e.cc || s.cc === e.cc) && (!e.etapa || s.etapa === e.etapa) &&
+      (!q || [s.codigo, s.solicitante, rotuloCc(s.cc), ...s.itens.map(i => produto(i.cod).nome)].join(" ").toLowerCase().includes(q)));
+    const chaveOrd = { valor: s => s.total, tempo: s => msAguardando(s) ?? -1 }[e.sort];
+    lista.sort((a, b) => {
+      if (chaveOrd) { const x = chaveOrd(a), y = chaveOrd(b); if (x !== y) return (x < y ? -1 : 1) * e.dir; }
+      return b.n - a.n;
+    });
+    return lista;
+  }
+
+  const filtrosAtivos = () => !!(estado.status || estado.scope || estado.periodo || estado.cc || estado.etapa || estado.q.trim());
+  const nAvancados = () => [estado.periodo, estado.cc, estado.etapa].filter(Boolean).length;
+
+  // ---------- Análise de gastos ----------
+  // Categoria e fornecedor de cada produto do catálogo (tudo fictício)
+  const META = {
+    "AR-1001": ["EPI", "Segurança Total Ltda."], "AR-1002": ["EPI", "Segurança Total Ltda."], "AR-1003": ["EPI", "Segurança Total Ltda."],
+    "AR-2001": ["Peças e manutenção", "Mecânica Norte S.A."], "AR-2002": ["Peças e manutenção", "Mecânica Norte S.A."], "AR-2003": ["Peças e manutenção", "Lubrimax Distribuidora"],
+    "AR-3001": ["Material de escritório", "Papelaria Central"], "AR-3002": ["Material de escritório", "Papelaria Central"],
+    "AR-3003": ["Informática", "TechSul Informática"], "AR-3004": ["Informática", "TechSul Informática"],
+    "AR-4001": ["Embalagem e logística", "Embalagens do Vale"], "AR-4002": ["Embalagem e logística", "Embalagens do Vale"],
+    "AR-4004": ["Embalagem e logística", "Automação Linha Forte"]
+  };
+  const catDe = cod => META[cod][0];
+  const fornDe = cod => META[cod][1];
+  const CATEGORIAS = [...new Set(Object.values(META).map(m => m[0]))].sort();
+  const FORNECEDORES = [...new Set(Object.values(META).map(m => m[1]))].sort();
+  const setorDe = cc => CENTROS.find(c => c.cod === cc).nome;   // o setor é o nome do centro de custo
+
+  // Pedido de compra fictício: só existe para algumas solicitações já autorizadas
+  const gerarPedidoFicticio = (n, hAtras) => {
+    const s = solicitacoes.find(x => x.n === n);
+    s.pedido = { numero: `OC-${new Date(s.criada).getFullYear()}-${String(n - 100).padStart(4, "0")}`, em: hrs(hAtras) };
+  };
+  gerarPedidoFicticio(142, 180);
+
+  // Histórico fictício dos meses anteriores, só para a análise (não aparece na lista de Compras)
+  // [meses atrás, dia, centro de custo, [produto, qtde], status, tem pedido?]
+  const HIST = [
+    [5, 6, "1020", [["AR-2001", 30], ["AR-2002", 6]], "Autorizada", true], [5, 14, "1010", [["AR-1001", 80], ["AR-1002", 20]], "Autorizada", true],
+    [5, 22, "1040", [["AR-3001", 40]], "Autorizada", true], [5, 25, "1050", [["AR-3003", 4]], "Rejeitada", false],
+    [4, 3, "1030", [["AR-4001", 150], ["AR-4002", 40]], "Autorizada", true], [4, 12, "1060", [["AR-2003", 4]], "Autorizada", true],
+    [4, 19, "1050", [["AR-3004", 3]], "Autorizada", true], [4, 27, "1010", [["AR-1003", 100]], "Autorizada", false],
+    [3, 5, "1020", [["AR-2001", 20], ["AR-2003", 3]], "Autorizada", true], [3, 13, "1040", [["AR-3002", 5], ["AR-3001", 30]], "Autorizada", true],
+    [3, 21, "1030", [["AR-4001", 120]], "Rejeitada", false], [3, 26, "1010", [["AR-1001", 100], ["AR-1002", 30]], "Autorizada", true],
+    [2, 4, "1050", [["AR-3003", 5]], "Autorizada", true], [2, 11, "1030", [["AR-4002", 50], ["AR-4001", 80]], "Autorizada", true],
+    [2, 18, "1020", [["AR-4004", 1]], "Autorizada", true], [2, 24, "1060", [["AR-2002", 8]], "Autorizada", false],
+    [1, 6, "1010", [["AR-1001", 70], ["AR-1003", 60]], "Autorizada", true], [1, 15, "1040", [["AR-3001", 50], ["AR-3002", 4]], "Autorizada", true],
+    [1, 20, "1050", [["AR-3004", 4]], "Rejeitada", false], [1, 26, "1020", [["AR-2001", 25], ["AR-2002", 5]], "Autorizada", true]
+  ].map(([m, dia, cc, itens, status, ped]) => {
+    const it = itens.map(([cod, qtd]) => ({ cod, qtd }));
+    const hoje = new Date();
+    const criada = new Date(hoje.getFullYear(), hoje.getMonth() - m, dia, 10).getTime();
+    return { n: 0, cc, itens: it, total: totalItens(it), criada, status, pedido: ped ? { numero: "histórico", em: criada } : null };
+  });
+
+  const relEstado = { periodo: "", setor: "", cat: "", forn: "", medida: "sol" };
+  const JANELA = { "": [0, 5], "3": [0, 2], "mes": [0, 0], "ant": [1, 1] };   // meses atrás: de, até
+  const mesesAtras = ts => { const h = new Date(), d = new Date(ts); return (h.getFullYear() * 12 + h.getMonth()) - (d.getFullYear() * 12 + d.getMonth()); };
+  const r2 = n => Math.round(n * 100) / 100;
+
+  // Soma os valores conforme os filtros. Solicitado = todas; aprovado = autorizadas; em pedidos = autorizadas com pedido gerado.
+  // Perfil Gestor enxerga só solicitações até o limite dele (mesma regra da tela de Compras).
+  function analise(f, chave) {
+    const [de, ate] = JANELA[f.periodo];
+    const out = { sol: 0, aprov: 0, ped: 0, pend: 0, setores: new Map(), cats: new Map(), meses: [] };
+    for (let d = ate; d >= de; d--) out.meses.push({ d, sol: 0, aprov: 0, ped: 0 });
+    [...solicitacoes, ...HIST].forEach(r => {
+      if (chave === "gestor" && r.total > LIMITE_GESTOR) return;
+      const d = mesesAtras(r.criada);
+      if (d < de || d > ate || (f.setor && r.cc !== f.setor)) return;
+      const linhas = r.itens.filter(i => (!f.cat || catDe(i.cod) === f.cat) && (!f.forn || fornDe(i.cod) === f.forn));
+      if (!linhas.length) return;
+      const sol = totalItens(linhas), aprov = r.status === "Autorizada" ? sol : 0, ped = r.pedido ? sol : 0;
+      out.sol += sol; out.aprov += aprov; out.ped += ped;
+      if (r.status === "Em andamento") out.pend++;
+      const mes = out.meses.find(m => m.d === d); mes.sol += sol; mes.aprov += aprov; mes.ped += ped;
+      const setor = out.setores.get(setorDe(r.cc)) || { n: 0, sol: 0, aprov: 0, ped: 0 };
+      setor.n++; setor.sol += sol; setor.aprov += aprov; setor.ped += ped; out.setores.set(setorDe(r.cc), setor);
+      linhas.forEach(i => {
+        const v = i.qtd * produto(i.cod).preco, c = out.cats.get(catDe(i.cod)) || { sol: 0, aprov: 0, ped: 0 };
+        c.sol += v; c.aprov += r.status === "Autorizada" ? v : 0; c.ped += r.pedido ? v : 0; out.cats.set(catDe(i.cod), c);
+      });
+    });
+    ["sol", "aprov", "ped"].forEach(k => { out[k] = r2(out[k]); out.meses.forEach(m => { m[k] = r2(m[k]); }); });
+    return out;
+  }
+
+  // ===== FIM DA PARTE 1 =====
+
+  // ==================================================================
+  //  PARTE 2: INTERFACE (desenha a tela e reage aos cliques)
+  // ==================================================================
+  const el = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  const statusClass = { "Em andamento": "s-andamento", "Autorizada": "s-autorizada", "Rejeitada": "s-rejeitada" };
+  const badge = st => `<span class="badge ${statusClass[st]}">${st}</span>`;
+  const perfilAtual = () => PERFIS[estado.perfil];
+  const ehSolicitante = () => estado.perfil === "solicitante";
+
+  let toastTimer;
+  function aviso(msg) {
+    const t = el("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
+  }
+
+  // ---------- Perfil ----------
+  function descricaoPerfil() {
+    const p = perfilAtual();
+    const regra = {
+      solicitante: "Vê apenas as próprias solicitações e pode criar novas.",
+      financeiro: "Vê todas as solicitações e atua na análise financeira.",
+      gestor: `Vê solicitações de até ${moeda(LIMITE_GESTOR)} e atua na aprovação do gestor.`,
+      diretor: `Vê todas as solicitações e atua na aprovação do diretor (acima de ${moeda(LIMITE_GESTOR)}).`
+    }[estado.perfil];
+    return `<strong>${esc(p.nome)}</strong>, ${esc(p.cargo)}. ${regra}`;
+  }
+
+  // ---------- Tabela ----------
+  function desenharLinhas() {
+    const lista = filtradas();
+    el("rows").innerHTML = lista.map(s => {
+      const minha = podeAgir(s, estado.perfil);
+      const ativa = s.status === "Em andamento";
+      return `
+      <tr class="${minha ? "mine" : ""}" data-id="${s.n}">
+        <td class="sol"><button type="button" class="open-link" data-open="${s.n}" aria-label="Abrir solicitação ${esc(s.codigo)}">${esc(s.codigo)}</button>
+          <span class="meta">${esc(s.solicitante)} · ${dataBR(s.criada)}<span class="meta-cc"> · ${esc(rotuloCc(s.cc))}</span></span></td>
+        <td class="num valor">${moeda(s.total)}</td>
+        <td class="cc">${esc(rotuloCc(s.cc))}</td>
+        <td class="etapa ${ativa ? "" : "off"}">${ETAPAS[s.etapa].nome}${minha ? '<span class="you">Sua ação</span>' : ""}</td>
+        <td class="tempo ${esperaLonga(s) ? "slow" : ""} ${ativa ? "" : "off"}" ${esperaLonga(s) ? `title="Acima do prazo interno de ${PRAZO_INTERNO_DIAS} dias"` : ""}>${tempoTexto(s)}</td>
+        <td class="stat">${badge(s.status)}</td>
+      </tr>`;
+    }).join("");
+
+    el("empty").hidden = lista.length > 0;
+    el("emptyMsg").textContent = filtrosAtivos() ? "Nenhuma solicitação encontrada com esses filtros." : "Nenhuma solicitação para este perfil.";
+    el("emptyClear").hidden = !filtrosAtivos();
+    el("foot").textContent = `Mostrando ${lista.length} de ${visiveis(estado.perfil).length} solicitações` + (filtrosAtivos() ? " (com filtros)" : "");
+  }
+
+  function desenharAbas() {
+    const base = visiveis(estado.perfil);
+    const defs = [["", "Todas"], ["Em andamento", "Em andamento"], ["Autorizada", "Autorizadas"], ["Rejeitada", "Rejeitadas"]];
+    el("tabs").innerHTML = defs.map(([val, nome]) =>
+      `<button type="button" class="tab" data-status="${val}" aria-pressed="${estado.status === val && !estado.scope}">${nome}<span class="n">${base.filter(s => !val || s.status === val).length}</span></button>`).join("");
+  }
+
+  function desenharIndicadores() {
+    const base = visiveis(estado.perfil);
+    const n = sc => base.filter(s => noEscopo(s, sc, estado.perfil)).length;
+    const pendentes = base.filter(s => s.status === "Em andamento");
+    el("kAcao").textContent = n("acao");
+    el("kAcaoNote").textContent = ehSolicitante() ? "Perfil sem aprovações" : `Etapa: ${ETAPAS[estado.perfil].nome}`;
+    el("kAndam").textContent = pendentes.length;
+    el("kAut").textContent = n("aut");
+    el("kPend").textContent = `${moeda(pendentes.reduce((t, s) => t + s.total, 0))} pendentes`;
+    el("navTotal").textContent = base.length;
+    el("navAction").textContent = n("acao");
+    document.querySelectorAll("[data-kpi]").forEach(b => b.setAttribute("aria-pressed", estado.scope === b.dataset.kpi));
+  }
+
+  function desenharControles() {
+    el("clearBtn").hidden = !filtrosAtivos();
+    el("chip").hidden = !estado.scope;
+    el("chipText").textContent = SCOPES[estado.scope] || "";
+    const n = nAvancados();
+    el("advToggle").textContent = n ? `Filtros (${n})` : "Filtros";
+    el("fEtapa").value = estado.etapa;                       // mantém o select igual ao clique nos cartões de etapa
+    document.querySelectorAll("th[data-th]").forEach(th => {
+      const ativo = estado.sort === th.dataset.th;
+      th.setAttribute("aria-sort", ativo ? (estado.dir === 1 ? "ascending" : "descending") : "none");
+      th.querySelector(".arrow").textContent = ativo ? (estado.dir === 1 ? "↑" : "↓") : "";
+    });
+    document.querySelectorAll("[data-perfil]").forEach(b => b.setAttribute("aria-pressed", b.dataset.perfil === estado.perfil));
+    el("demoDesc").innerHTML = descricaoPerfil();
+    el("sbName").textContent = perfilAtual().nome;
+    el("sbRole").textContent = `${perfilAtual().cargo} · perfil ${perfilAtual().rotulo}`;
+
+    // Só o perfil Solicitante cria solicitações
+    document.querySelectorAll("[data-new]").forEach(b => {
+      b.disabled = !ehSolicitante();
+      b.title = ehSolicitante() ? "" : "Disponível apenas para o perfil Solicitante";
+    });
+    const barra = ehSolicitante() && estado.view === "compras";   // botão fixo só na tela de Compras
+    el("mobileBar").hidden = !barra;
+    document.body.classList.toggle("sem-barra", !barra);
+  }
+
+  // Área principal: o que exige a decisão do perfil atual (ou, para o Solicitante, o que está em andamento)
+  function desenharAtencao() {
+    const p = estado.perfil, sol = ehSolicitante();
+    const lista = visiveis(p).filter(s => sol ? s.status === "Em andamento" : podeAgir(s, p)).sort((a, b) => a.desde - b.desde);
+    // Sem nada para fazer: some o bloco e fica só uma linha discreta
+    el("attnSec").hidden = lista.length === 0;
+    el("attnNone").hidden = lista.length > 0;
+    el("attnNone").textContent = sol ? "Você não tem solicitações em andamento." : "Nenhuma solicitação aguardando a sua ação.";
+    el("attnTitle").textContent = sol ? "Minhas solicitações em andamento" : "Aguardando minha ação";
+    el("attnCount").textContent = lista.length;
+    // Próximo passo do fluxo, para o solicitante saber o que vem depois da etapa atual
+    const depois = s => s.etapa === "financeiro" ? `aprovação do ${aprovadorFinal(s.total)}` : "autorização final";
+    el("attnList").innerHTML = lista.slice(0, 3).map(s => `
+      <li class="attn-item">
+        <div class="a-main"><button type="button" class="open-link" data-open="${s.n}">${esc(s.codigo)}</button>
+          <span class="meta">${sol ? esc(rotuloCc(s.cc)) : esc(s.solicitante)} · ${moeda(s.total)}</span></div>
+        <div class="a-etapa">${ETAPAS[s.etapa].nome}<small class="${esperaLonga(s) ? "slow" : ""}">${sol ? `Próximo passo: ${depois(s)}` : `Aguardando há ${tempoTexto(s)}`}</small></div>
+        <button type="button" class="btn ${sol ? "" : "btn-primary"} a-btn" data-open="${s.n}" aria-label="${sol ? "Abrir" : "Revisar"} ${esc(s.codigo)}">${sol ? "Abrir" : "Revisar"}</button>
+      </li>`).join("");
+    el("attnFoot").hidden = lista.length <= 3;
+    el("attnAll").textContent = `Ver todas (${lista.length})`;
+    el("who").innerHTML = `<strong>${esc(perfilAtual().nome)}</strong> · ${perfilAtual().rotulo}`;
+  }
+
+  // ---------- Tela de análise: indicadores, gráficos e tabela ----------
+  const MEDIDAS = { sol: "Valor solicitado", aprov: "Valor aprovado", ped: "Valor em pedidos" };
+  const pct = (v, t) => t > 0 ? `${(v / t * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : "—";
+  const vazio = `<li class="attn-empty" style="padding:var(--s3) 0">Sem valores para os filtros selecionados.</li>`;
+  const labelMes = d => {
+    const h = new Date(), x = new Date(h.getFullYear(), h.getMonth() - d, 1);
+    return `${x.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}/${String(x.getFullYear()).slice(2)}`;
+  };
+
+  function barrasH(mapa, medida) {
+    const arr = [...mapa].map(([nome, v]) => ({ nome, val: r2(v[medida]) })).sort((a, b) => b.val - a.val).slice(0, 5);   // só os 5 maiores
+    const max = Math.max(0, ...arr.map(a => a.val));
+    if (!max) return vazio;
+    return arr.map(a => `<li class="hb"><span class="hb-l" title="${esc(a.nome)}">${esc(a.nome)}</span>
+      <span class="hb-t" aria-hidden="true"><span class="hb-f" style="width:${(a.val / max * 100).toFixed(1)}%"></span></span>
+      <span class="hb-v">${moeda(a.val)}</span></li>`).join("");
+  }
+
+  function desenharRelatorio() {
+    const bloqueado = ehSolicitante();
+    el("relBloqueio").hidden = !bloqueado;
+    el("relConteudo").hidden = bloqueado;
+    if (bloqueado) return;
+
+    const r = analise(relEstado, estado.perfil), m = relEstado.medida;
+    el("rSol").textContent = moeda(r.sol);
+    el("rAprov").textContent = moeda(r.aprov);
+    el("rPed").textContent = moeda(r.ped);
+    el("rPend").textContent = r.pend;
+    el("rLimpar").hidden = !(relEstado.periodo || relEstado.setor || relEstado.cat || relEstado.forn);
+    el("rEscopo").hidden = estado.perfil !== "gestor";
+    el("rEscopo").textContent = `Visão do Gestor: somente solicitações de até ${moeda(LIMITE_GESTOR)}.`;
+    document.querySelectorAll("[data-med]").forEach(b => b.setAttribute("aria-pressed", b.dataset.med === m));
+
+    el("capSetor").textContent = `${MEDIDAS[m]} por setor, em ordem decrescente.`;
+    el("capCat").textContent = `${MEDIDAS[m]} por categoria de produto.`;
+    el("chSetor").innerHTML = barrasH(r.setores, m);
+    el("chCat").innerHTML = barrasH(r.cats, m);
+
+    // Evolução mensal: três medidas lado a lado em cada mês
+    const max = Math.max(0, ...r.meses.flatMap(x => [x.sol, x.aprov, x.ped]));
+    const cores = { sol: "#a9bbd3", aprov: "var(--accent)", ped: "var(--navy)" };
+    el("chMes").innerHTML = max === 0 ? `<p class="cap">Sem valores para os filtros selecionados.</p>` :
+      `<p class="vc-max">Maior valor do gráfico: ${moeda(max)}</p><div class="vc" role="img" aria-label="Evolução mensal de valor solicitado, aprovado e em pedidos">` +
+      r.meses.map(x => `<div class="vc-m"><div class="vc-bars">${["sol", "aprov", "ped"].map(k =>
+        `<i style="height:${(x[k] / max * 100).toFixed(1)}%;background:${cores[k]}" title="${labelMes(x.d)} · ${MEDIDAS[k]}: ${moeda(x[k])}"></i>`).join("")}</div><span class="vc-lbl">${labelMes(x.d)}</span></div>`).join("") + `</div>`;
+
+    // Tabela resumida por setor
+    const linhas = [...r.setores].sort((a, b) => b[1].sol - a[1].sol);
+    const totN = linhas.reduce((t, [, v]) => t + v.n, 0);
+    el("tbSetor").innerHTML = linhas.length ? linhas.map(([nome, v]) =>
+      `<tr><td>${esc(nome)}</td><td class="num">${v.n}</td><td class="num">${moeda(r2(v.sol))}</td><td class="num">${moeda(r2(v.aprov))}</td><td class="num pc">${pct(v.sol, r.sol)}</td></tr>`).join("")
+      + `<tr class="total"><td><strong>Total</strong></td><td class="num"><strong>${totN}</strong></td><td class="num"><strong>${moeda(r.sol)}</strong></td><td class="num"><strong>${moeda(r.aprov)}</strong></td><td class="num"><strong>${r.sol ? "100%" : "—"}</strong></td></tr>`
+      : `<tr><td colspan="5" class="attn-empty">Sem solicitações para os filtros selecionados.</td></tr>`;
+  }
+
+  [["rPeriodo", "periodo"], ["rSetor", "setor"], ["rCat", "cat"], ["rForn", "forn"]].forEach(([id, k]) =>
+    el(id).addEventListener("change", e => { relEstado[k] = e.target.value; desenharRelatorio(); }));
+  el("medSeg").addEventListener("click", e => { const b = e.target.closest("[data-med]"); if (b) { relEstado.medida = b.dataset.med; desenharRelatorio(); } });
+  el("rLimpar").addEventListener("click", () => {
+    Object.assign(relEstado, { periodo: "", setor: "", cat: "", forn: "" });
+    ["rPeriodo", "rSetor", "rCat", "rForn"].forEach(id => { el(id).value = ""; });
+    desenharRelatorio();
+  });
+
+  // Navegação entre as duas telas, sem recarregar a página
+  function irPara(v) {
+    estado.view = v;
+    el("viewCompras").hidden = v !== "compras";
+    el("viewRel").hidden = v !== "rel";
+    el("navAll").toggleAttribute("aria-current", v === "compras");
+    if (v === "compras") el("navAll").setAttribute("aria-current", "page");
+    if (v === "rel") el("navRel").setAttribute("aria-current", "page"); else el("navRel").removeAttribute("aria-current");
+    el("q").closest(".search").hidden = v === "rel";      // a busca do cabeçalho é da lista de compras
+    desenhar();
+    window.scrollTo(0, 0);
+  }
+
+  function desenhar() { desenharAtencao(); desenharAbas(); desenharIndicadores(); desenharControles(); desenharLinhas(); desenharRelatorio(); }
+
+  el("attnList").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) abrirDetalhe(Number(b.dataset.open)); });
+  el("attnAll").addEventListener("click", () => { limpar(); estado.scope = ehSolicitante() ? "pend" : "acao"; desenhar(); });
+
+  function limpar() {
+    Object.assign(estado, { status: "", scope: "", periodo: "", cc: "", etapa: "", q: "" });
+    el("q").value = ""; el("fPeriodo").value = ""; el("fCc").value = ""; el("fEtapa").value = "";
+    desenhar();
+  }
+
+  // ---------- Eventos: perfil, filtros, indicadores e ordenação ----------
+  el("seg").addEventListener("click", e => {
+    const b = e.target.closest("[data-perfil]"); if (!b) return;
+    estado.perfil = b.dataset.perfil;
+    estado.scope = "";                        // o escopo "aguardando minha ação" depende do perfil
+    desenhar();
+  });
+  el("q").addEventListener("input", e => { estado.q = e.target.value; desenhar(); });
+  [["fPeriodo", "periodo"], ["fCc", "cc"], ["fEtapa", "etapa"]].forEach(([id, chave]) =>
+    el(id).addEventListener("change", e => { estado[chave] = e.target.value; desenhar(); }));
+  el("tabs").addEventListener("click", e => {
+    const b = e.target.closest("[data-status]"); if (!b) return;
+    estado.status = b.dataset.status; estado.scope = ""; desenhar();
+  });
+  document.querySelectorAll("[data-kpi]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.kpi, jaAtivo = estado.scope === k;
+    limpar();
+    if (!jaAtivo) { estado.scope = k; desenhar(); }   // segundo clique remove o filtro
+  }));
+  document.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.sort;
+    if (estado.sort !== k) { estado.sort = k; estado.dir = DIR_INICIAL[k]; }
+    else if (estado.dir === DIR_INICIAL[k]) estado.dir = -DIR_INICIAL[k];
+    else estado.sort = null;
+    desenhar();
+  }));
+  el("clearBtn").addEventListener("click", limpar);
+  el("emptyClear").addEventListener("click", limpar);
+  el("chipX").addEventListener("click", () => { estado.scope = ""; desenhar(); });
+  el("advToggle").addEventListener("click", () => {
+    const aberto = el("adv").classList.toggle("open");
+    el("advToggle").setAttribute("aria-expanded", aberto);
+  });
+
+  // Menu lateral
+  el("navAll").addEventListener("click", e => { e.preventDefault(); irPara("compras"); limpar(); alternarMenu(false); });
+  el("navMine").addEventListener("click", e => { e.preventDefault(); irPara("compras"); limpar(); estado.scope = "acao"; desenhar(); alternarMenu(false); });
+  el("navRel").addEventListener("click", e => { e.preventDefault(); irPara("rel"); alternarMenu(false); });
+  document.querySelectorAll(".nav a.soon").forEach(a => a.addEventListener("click", e => { e.preventDefault(); aviso("Esta área não está disponível no protótipo."); }));
+
+  // ---------- Detalhe da solicitação ----------
+  const detalhe = el("detail");
+  let abertaN = null;
+
+  function abrirDetalhe(n) { abertaN = n; desenharDetalhe(); if (!detalhe.open) detalhe.showModal(); }
+  function solicAberta() { return solicitacoes.find(s => s.n === abertaN); }
+
+  function desenharDetalhe() {
+    const s = solicAberta(); if (!s) return;
+    const final = aprovadorFinal(s.total);
+    el("dTitle").textContent = s.codigo;
+    el("dBadge").innerHTML = badge(s.status);
+    el("dSub").textContent = `${s.solicitante} · enviada em ${dataHora(s.criada)}`;
+
+    const etapasHtml = passos(s).map(p => {
+      const cls = { "Concluída": "done", "Em andamento": "current", "Rejeitada": "rejected", "Pendente": "pending", "Não ocorreu": "pending" }[p.estado];
+      return `<li class="step ${cls}"><strong>${p.nome}</strong><small>${p.estado}</small></li>`;
+    }).join("");
+
+    const itensHtml = s.itens.map(i => { const p = produto(i.cod); return `
+      <tr><td>${esc(p.nome)}<span class="code">${p.cod} · ${p.un}</span></td><td class="num">${i.qtd}</td><td class="num">${moeda(p.preco)}</td><td class="num">${moeda(i.qtd * p.preco)}</td></tr>`; }).join("");
+
+    const histHtml = s.historico.map(h => {
+      const cls = /^Rejeitada/.test(h.acao) ? "no" : /^(Aprovada|Análise financeira aprovada)/.test(h.acao) ? "ok" : "";
+      return `<li class="${cls}"><div class="t-head"><strong>${esc(h.acao)}</strong><span class="t-when">${dataHora(h.em)}</span></div>
+        <p class="t-who">${esc(h.ator)} · ${esc(h.papel)}</p>
+        ${h.detalhe ? `<p class="t-who">${esc(h.detalhe)}</p>` : ""}
+        ${h.obs ? `<p class="t-note">${esc(h.obsRotulo)}: ${esc(h.obs)}</p>` : ""}</li>`;
+    }).join("");
+
+    let acaoHtml;
+    if (podeAgir(s, estado.perfil)) {
+      const efeito = s.etapa === "financeiro"
+        ? `Ao aprovar, a solicitação segue para a aprovação do ${final} (${final === "gestor" ? "valor até" : "valor acima de"} ${moeda(LIMITE_GESTOR)}).`
+        : "Ao aprovar, a solicitação fica autorizada e pronta para gerar o pedido de compra.";
+      acaoHtml = `<div class="decision">
+        <p><strong>Sua decisão: ${ETAPAS[s.etapa].nome}.</strong> ${efeito}</p>
+        <div class="field" id="gObs"><label for="dObs">Observação</label>
+          <textarea id="dObs" rows="2" maxlength="400" aria-describedby="eObs" placeholder="Opcional para aprovar. Obrigatória para rejeitar."></textarea>
+          <p class="error" id="eObs" hidden>Informe a justificativa da rejeição (mínimo de 10 caracteres).</p></div>
+        <div class="btns"><button type="button" class="btn btn-danger" data-decidir="rejeitar">Rejeitar</button><button type="button" class="btn btn-primary" data-decidir="aprovar">Aprovar</button></div></div>`;
+    } else if (s.status === "Autorizada") {
+      acaoHtml = s.pedido
+        ? `<p class="notice ok"><strong>Autorizada, com pedido de compra gerado.</strong> Pedido fictício ${esc(s.pedido.numero)}, registrado em ${dataHora(s.pedido.em)}. Nada foi enviado a fornecedor nem criado no Protheus.</p>`
+        : `<p class="notice ok"><strong>Autorizada.</strong> Pronta para gerar o pedido de compra. Essa etapa fica fora do protótipo: nada é enviado a fornecedor nem criado no Protheus.</p>`;
+    } else if (s.status === "Rejeitada") {
+      acaoHtml = `<p class="notice no"><strong>Rejeitada.</strong> O fluxo foi encerrado. Veja o motivo no histórico.</p>`;
+    } else {
+      acaoHtml = `<p class="notice">Aguardando: ${ETAPAS[s.etapa].nome} (${ETAPAS[s.etapa].papel}). O perfil ${perfilAtual().rotulo} não pode aprovar ou rejeitar nesta etapa.</p>`;
+    }
+
+    el("dBody").innerHTML = `
+      <section><ol class="steps" aria-label="Etapas do fluxo">${etapasHtml}</ol></section>
+      <section><dl class="summary">
+        <div><dt>Valor total</dt><dd class="big">${moeda(s.total)}</dd></div>
+        <div><dt>Centro de custo</dt><dd>${esc(rotuloCc(s.cc))}</dd></div>
+        <div><dt>Aprovação final</dt><dd>${final === "gestor" ? "Gestor" : "Diretor"} <span style="font-weight:400;color:var(--muted)">(${final === "gestor" ? "até" : "acima de"} ${moeda(LIMITE_GESTOR)})</span></dd></div>
+        <div><dt>Aguardando há</dt><dd>${tempoTexto(s)}</dd></div>
+      </dl></section>
+      <section><h3>Produtos</h3><div class="items-wrap"><table class="items">
+        <thead><tr><th>Produto</th><th class="num">Qtde.</th><th class="num">Valor unit.</th><th class="num">Subtotal</th></tr></thead>
+        <tbody>${itensHtml}</tbody>
+        <tfoot><tr><td colspan="3">Total</td><td class="num">${moeda(s.total)}</td></tr></tfoot></table></div></section>
+      <section><h3>Justificativa</h3><p class="just">${esc(s.just)}</p></section>
+      <section><h3>Histórico</h3><ol class="timeline">${histHtml}</ol></section>
+      <section>${acaoHtml}</section>`;
+  }
+
+  function decidir(acao) {
+    const s = solicAberta(); if (!s) return;
+    const obs = el("dObs") ? el("dObs").value : "";
+    if (acao === "rejeitar" && obs.trim().length < 10) {
+      el("gObs").classList.add("invalid"); el("eObs").hidden = false; el("dObs").focus();
+      return;
+    }
+    try { aplicar(s, acao, estado.perfil, obs, Date.now()); }
+    catch (err) { aviso(err.message); return; }
+    aviso(acao === "aprovar"
+      ? (s.status === "Autorizada" ? `${s.codigo} autorizada e pronta para gerar o pedido de compra.` : `${s.codigo} enviada para aprovação do ${s.etapa}.`)
+      : `${s.codigo} rejeitada. Fluxo encerrado.`);
+    desenhar();
+    desenharDetalhe();
+    el("dBody").scrollTop = el("dBody").scrollHeight;   // mostra o novo item do histórico
+  }
+
+  el("rows").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-id]"); if (tr) abrirDetalhe(Number(tr.dataset.id));
+  });
+  el("dBody").addEventListener("click", e => { const b = e.target.closest("[data-decidir]"); if (b) decidir(b.dataset.decidir); });
+  el("dClose").addEventListener("click", () => detalhe.close());
+  detalhe.addEventListener("click", e => { if (e.target === detalhe) detalhe.close(); });
+  detalhe.addEventListener("close", () => {
+    const n = abertaN; abertaN = null;
+    const b = document.querySelector(`[data-open="${n}"]`); if (b) b.focus();   // devolve o foco à linha aberta
+  });
+
+  // ---------- Nova solicitação ----------
+  const dlg = el("dlg");
+  let abriuDe = null;
+  const opcoesProduto = `<option value="">Selecione um produto</option>` +
+    CATALOGO.map(p => `<option value="${p.cod}">${esc(p.nome)} (${p.un}) · ${moeda(p.preco)}</option>`).join("");
+
+  function novaLinha() {
+    const d = document.createElement("div");
+    d.className = "item-row";
+    d.innerHTML = `<select class="it-prod" aria-label="Produto">${opcoesProduto}</select>
+      <input class="it-qtd" type="number" min="1" max="999" step="1" value="1" aria-label="Quantidade">
+      <output class="it-sub">${moeda(0)}</output>
+      <button type="button" class="btn-link it-del">Remover</button>`;
+    el("itens").appendChild(d);
+    return d;
+  }
+  const linhas = () => [...el("itens").querySelectorAll(".item-row")];
+  const lerLinha = l => ({ cod: l.querySelector(".it-prod").value, qtd: Number(l.querySelector(".it-qtd").value) });
+
+  function recalcular() {
+    let total = 0;
+    linhas().forEach(l => {
+      const { cod, qtd } = lerLinha(l);
+      const sub = cod && Number.isInteger(qtd) && qtd > 0 ? qtd * produto(cod).preco : 0;
+      l.querySelector(".it-sub").textContent = moeda(sub);
+      total += sub;
+    });
+    total = Math.round(total * 100) / 100;
+    el("nTotal").textContent = moeda(total);
+    el("nRegra").textContent = total === 0 ? `Regra de aprovação: até ${moeda(LIMITE_GESTOR)} o Gestor aprova; acima, o Diretor.`
+      : `Após a análise financeira, a aprovação final será do ${aprovadorFinal(total) === "gestor" ? "Gestor" : "Diretor"} (${total <= LIMITE_GESTOR ? "valor até" : "valor acima de"} ${moeda(LIMITE_GESTOR)}).`;
+    return total;
+  }
+
+  const marcar = (grupo, msg, mostrar) => { el(grupo).classList.toggle("invalid", mostrar); el(msg).hidden = !mostrar; };
+
+  el("itens").addEventListener("input", recalcular);
+  el("itens").addEventListener("change", recalcular);
+  el("itens").addEventListener("click", e => {
+    if (!e.target.classList.contains("it-del")) return;
+    e.target.closest(".item-row").remove();
+    if (!linhas().length) novaLinha();
+    recalcular();
+  });
+  el("addItem").addEventListener("click", () => { novaLinha().querySelector("select").focus(); recalcular(); });
+
+  document.querySelectorAll("[data-new]").forEach(b => b.addEventListener("click", () => {
+    if (!ehSolicitante()) return;
+    abriuDe = b;
+    el("form").reset();
+    el("itens").innerHTML = ""; novaLinha();
+    ["gCc", "gJust"].forEach(g => el(g).classList.remove("invalid"));
+    el("eCc").hidden = true; el("eJust").hidden = true; el("eItens").hidden = true;
+    recalcular();
+    dlg.showModal();
+    el("nCc").focus();
+  }));
+  el("cancelBtn").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("close", () => { if (abriuDe) abriuDe.focus(); });
+
+  function validarNova() {
+    const dados = { cc: el("nCc").value, just: el("nJust").value.trim(), itens: [], erroItens: "" };
+    const vistos = new Set();
+    linhas().forEach(l => {
+      const { cod, qtd } = lerLinha(l);
+      let ruim = false;
+      if (!cod) { dados.erroItens ||= "Selecione um produto em cada linha ou remova a linha vazia."; ruim = true; }
+      else if (vistos.has(cod)) { dados.erroItens ||= "O mesmo produto aparece mais de uma vez. Some as quantidades em uma única linha."; ruim = true; }
+      else if (!Number.isInteger(qtd) || qtd < 1 || qtd > 999) { dados.erroItens ||= "A quantidade deve ser um número inteiro entre 1 e 999."; ruim = true; }
+      l.classList.toggle("invalid", ruim);
+      if (cod) vistos.add(cod);
+      if (!ruim) dados.itens.push({ cod, qtd });
+    });
+    dados.ccOk = !!dados.cc;
+    dados.justOk = dados.just.length >= 10;
+    dados.ok = dados.ccOk && dados.justOk && !dados.erroItens && dados.itens.length > 0;
+    return dados;
+  }
+
+  el("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const d = validarNova();
+    marcar("gCc", "eCc", !d.ccOk);
+    marcar("gJust", "eJust", !d.justOk);
+    el("eItens").hidden = !d.erroItens; el("eItens").textContent = d.erroItens;
+    if (!d.ok) {
+      (!d.ccOk ? el("nCc") : d.erroItens ? el("itens").querySelector(".invalid select, .invalid input") : el("nJust")).focus();
+      return;
+    }
+    const s = criarSolic({ solicitante: PERFIS.solicitante.nome, cc: d.cc, itens: d.itens, just: d.just }, Date.now());
+    dlg.close();
+    limpar();                                      // garante que a nova linha apareça na lista
+    aviso(`${s.codigo} enviada para análise financeira.`);
+  });
+
+  // ---------- Menu em telas menores ----------
+  function alternarMenu(abrir) {
+    el("sidebar").classList.toggle("open", abrir);
+    el("scrim").classList.toggle("show", abrir);
+    el("menuBtn").setAttribute("aria-expanded", abrir);
+  }
+  el("menuBtn").addEventListener("click", () => alternarMenu(true));
+  el("scrim").addEventListener("click", () => alternarMenu(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") alternarMenu(false); });
+
+  // ---------- Início ----------
+  el("rSetor").insertAdjacentHTML("beforeend", CENTROS.map(c => `<option value="${c.cod}">${esc(c.nome)}</option>`).join(""));
+  el("rCat").insertAdjacentHTML("beforeend", CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join(""));
+  el("rForn").insertAdjacentHTML("beforeend", FORNECEDORES.map(c => `<option>${esc(c)}</option>`).join(""));
+  el("nCc").innerHTML = `<option value="">Selecione o centro de custo</option>` + CENTROS.map(c => `<option value="${c.cod}">${esc(rotuloCc(c.cod))}</option>`).join("");
+  el("fCc").insertAdjacentHTML("beforeend", CENTROS.map(c => `<option value="${c.cod}">${esc(rotuloCc(c.cod))}</option>`).join(""));
+  el("fEtapa").insertAdjacentHTML("beforeend", Object.entries(ETAPAS).map(([k, v]) => `<option value="${k}">${v.nome}</option>`).join(""));
+  desenhar();
+</script>
+</body>
+</html>
